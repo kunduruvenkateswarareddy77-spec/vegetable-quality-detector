@@ -1,0 +1,11 @@
+opencv-python
+numpy
+scikit-image
+gradio
+scikit-learn
+matplotlib
+scipy
+pillow
+torch
+torchvision
+torchaudio

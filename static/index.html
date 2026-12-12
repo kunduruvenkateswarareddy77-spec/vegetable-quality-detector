@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vegetable Quality Checker — AI &amp; CV Freshness Inspector</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Vegetable Quality Checker</h1>
+          <p class="brand-subtitle">AI &amp; Computer Vision Quality Analysis</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="engineBadge" class="engine-badge" title="Active detection engine status">
+          <span class="status-dot"></span>
+          <span id="engineBadgeText">Checking engine...</span>
+        </div>
+
+        <!-- Compact Quick Action Pill Bar (Inspired by Reference Header) -->
+        <div class="quick-pill-bar" role="toolbar" aria-label="Quick input and history actions">
+          <button id="quickCameraBtn" type="button" class="quick-icon-btn" title="Live Camera" aria-label="Live Camera">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+              <circle cx="12" cy="13" r="3"></circle>
+            </svg>
+          </button>
+          <button id="quickUploadBtn" type="button" class="quick-icon-btn active" title="Upload / URL" aria-label="Upload or URL">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </button>
+          <button id="quickPresetsBtn" type="button" class="quick-icon-btn" title="Sample Presets" aria-label="Sample Presets">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+          </button>
+          <button id="historyToggleBtn" type="button" class="quick-icon-btn quick-history-btn" title="Recent Scans" aria-expanded="false" aria-controls="historyPanel">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span id="historyCount" class="count-badge">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Collapsible Session History Strip -->
+    <section id="historyPanel" class="history-panel hidden" aria-label="Recent inspection scans">
+      <div class="history-header">
+        <span class="micro-label">SESSION SCAN HISTORY</span>
+        <button id="clearHistoryBtn" type="button" class="text-link-btn">Clear History</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <!-- Global Error Banner -->
+    <div id="errorBanner" class="error-banner hidden" role="alert">
+      <div class="error-banner-content">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span id="errorMessage">Something went wrong.</span>
+      </div>
+      <button id="dismissErrorBtn" type="button" class="icon-close-btn" aria-label="Dismiss error">&times;</button>
+    </div>
+
+    <!-- 4-Step Horizontal Stepper -->
+    <nav class="stepper-nav" aria-label="Quality inspection steps">
+      <button type="button" class="step-pill active" data-step="1" aria-current="step">
+        <span class="step-num">1</span>
+        <span class="step-label">Upload</span>
+      </button>
+      <div class="step-connector" aria-hidden="true"></div>
+      <button type="button" class="step-pill" data-step="2" disabled>
+        <span class="step-num">2</span>
+        <span class="step-label">Inspect</span>
+      </button>
+      <div class="step-connector" aria-hidden="true"></div>
+      <button type="button" class="step-pill" data-step="3" disabled>
+        <span class="step-num">3</span>
+        <span class="step-label">Criteria</span>
+      </button>
+      <div class="step-connector" aria-hidden="true"></div>
+      <button type="button" class="step-pill" data-step="4" disabled>
+        <span class="step-num">4</span>
+        <span class="step-label">Results</span>
+      </button>
+    </nav>
+
+    <!-- Main Wizard Stage -->
+    <main class="wizard-container">
+      <!-- STEP 1: UPLOAD / SOURCE -->
+      <section id="step-1" class="wizard-card card" aria-label="Step 1: Upload or select produce photo">
+        <!-- Submode: Upload / URL -->
+        <div id="submode-upload" class="submode-panel">
+          <div class="wizard-hero-header">
+            <h2 class="wizard-title">Upload a Vegetable Photo</h2>
+            <p class="wizard-subtitle">Drag and drop your fruit or vegetable photo here, or click to browse.</p>
+          </div>
+
+          <div id="urlInputRow" class="url-input-row hidden">
+            <input
+              id="imageUrlInput"
+              type="url"
+              class="text-input"
+              placeholder="https://example.com/tomato.jpg"
+              aria-label="Image URL"
+            />
+            <button id="loadUrlBtn" type="button" class="btn-primary btn-sm">Use URL</button>
+          </div>
+
+          <div id="dropZone" class="dropzone-compact" tabindex="0" role="button" aria-label="Drag and drop photo or click to browse">
+            <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" class="sr-only" />
+            <div class="dropzone-btn-inner">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>Browse File</span>
+            </div>
+          </div>
+
+          <p class="support-note">Supports JPEG, PNG, WebP up to 10MB</p>
+
+          <div id="selectedFileStrip" class="selected-file-strip hidden">
+            <div class="file-meta">
+              <span class="file-dot"></span>
+              <span id="selectedFileName" class="file-name">sample.jpg</span>
+            </div>
+            <button id="clearSourceBtn" type="button" class="text-link-btn">Clear</button>
+          </div>
+        </div>
+
+        <!-- Submode: Live Camera -->
+        <div id="submode-camera" class="submode-panel hidden">
+          <div class="wizard-hero-header">
+            <h2 class="wizard-title">Live Camera Capture</h2>
+            <p class="wizard-subtitle">Position your vegetable under clear lighting and capture a frame.</p>
+          </div>
+          <div class="camera-stage">
+            <video id="cameraVideo" autoplay playsinline muted class="camera-video hidden"></video>
+            <canvas id="cameraCanvas" class="hidden"></canvas>
+            <div id="cameraPlaceholder" class="camera-placeholder">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+                <circle cx="12" cy="13" r="3"></circle>
+              </svg>
+              <p>Click Start Camera to activate your device webcam.</p>
+            </div>
+          </div>
+          <div class="camera-controls">
+            <button id="startCameraBtn" type="button" class="btn-primary">Start Camera</button>
+            <button id="captureCameraBtn" type="button" class="btn-emerald hidden">Capture &amp; Continue</button>
+            <button id="stopCameraBtn" type="button" class="btn-secondary hidden">Stop</button>
+          </div>
+        </div>
+
+        <!-- Submode: Sample Presets -->
+        <div id="submode-presets" class="submode-panel hidden">
+          <div class="wizard-hero-header">
+            <h2 class="wizard-title">Sample Produce Presets</h2>
+            <p class="wizard-subtitle">Pick any built-in fruit or vegetable sample to test freshness &amp; shelf-life estimation.</p>
+          </div>
+          <div id="presetsGrid" class="presets-grid">
+            <div class="preset-skeleton">Loading sample presets...</div>
+          </div>
+        </div>
+
+        <!-- Step 1 Bottom Action Bar (Matching Reference Layout) -->
+        <div class="wizard-footer-actions">
+          <div class="footer-left-group">
+            <button id="step1ResetBtn" type="button" class="btn-tile">
+              <span>&larr; Back</span>
+            </button>
+            <button id="openCameraTileBtn" type="button" class="btn-tile">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+                <circle cx="12" cy="13" r="3"></circle>
+              </svg>
+              <span>Live Camera</span>
+            </button>
+            <button id="openPresetsTileBtn" type="button" class="btn-tile">
+              <span>Sample Presets</span>
+            </button>
+            <button id="toggleUrlBtn" type="button" class="btn-tile">
+              <span>Paste URL</span>
+            </button>
+          </div>
+
+          <button id="step1NextBtn" type="button" class="btn-primary" disabled>
+            <span>Next: Inspect &rarr;</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 2: INSPECT -->
+      <section id="step-2" class="wizard-card card hidden" aria-label="Step 2: Inspect target image">
+        <div class="card-header">
+          <div class="card-header-title">
+            <svg class="accent-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <span class="micro-label">STEP 2 · TARGET FRAME PREVIEW</span>
+          </div>
+          <span id="inspectSourceChip" class="soft-pill-badge">Ready</span>
+        </div>
+
+        <div class="inspect-stage">
+          <img id="step2PreviewImg" alt="Selected vegetable preview" class="inspection-img hidden" />
+          <div id="step2UrlPlaceholder" class="url-preview-box hidden">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <p class="url-preview-title">Remote Image Ready for Analysis</p>
+            <p id="step2UrlText" class="url-preview-sub"></p>
+          </div>
+        </div>
+
+        <p class="step-helper-note">
+          The analyzer will automatically segment all produce items in the frame, detect necrotic rot &amp; mold patches, and estimate remaining freshness days.
+        </p>
+
+        <div class="wizard-footer-actions">
+          <button id="step2BackBtn" type="button" class="btn-secondary">&larr; Back to Upload</button>
+          <div class="footer-right-group">
+            <button id="step2QuickAnalyzeBtn" type="button" class="btn-secondary">Quick Analyze Now</button>
+            <button id="step2NextBtn" type="button" class="btn-primary">Next: Criteria &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: CRITERIA -->
+      <section id="step-3" class="wizard-card card hidden" aria-label="Step 3: Quality acceptability criteria">
+        <div class="card-header">
+          <div class="card-header-title">
+            <svg class="accent-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+            <span class="micro-label">STEP 3 · QUALITY ACCEPTABILITY CRITERIA</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">Commercial Target Usage</label>
+          <div class="segmented-3" role="group" aria-label="Commercial Target Usage">
+            <button type="button" class="seg-btn active" data-usage="retail" data-threshold="75">Retail</button>
+            <button type="button" class="seg-btn" data-usage="processing" data-threshold="60">Processing</button>
+            <button type="button" class="seg-btn" data-usage="export" data-threshold="88">Export</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="slider-header">
+            <label for="minFreshnessSlider" class="control-label">Minimum Acceptable Freshness</label>
+            <span id="minFreshnessValue" class="value-badge">75%</span>
+          </div>
+          <input
+            id="minFreshnessSlider"
+            type="range"
+            min="30"
+            max="95"
+            step="1"
+            value="75"
+            class="range-slider"
+          />
+        </div>
+
+        <div class="control-group">
+          <div class="slider-header">
+            <label class="control-label">Defect Sensitivity Level</label>
+            <span id="sensitivityValueBadge" class="neutral-badge">1.00&times;</span>
+          </div>
+          <div class="segmented-3" role="group" aria-label="Defect Sensitivity Preset">
+            <button type="button" class="seg-dark-btn" data-sensitivity="0.6">Low</button>
+            <button type="button" class="seg-dark-btn active" data-sensitivity="1.0">Medium</button>
+            <button type="button" class="seg-dark-btn" data-sensitivity="1.5">High</button>
+          </div>
+          <div class="fine-tune-row">
+            <label for="sensitivitySlider" class="fine-tune-label">Fine-tune heuristic multiplier (0.1 &ndash; 2.0)</label>
+            <input
+              id="sensitivitySlider"
+              type="range"
+              min="0.1"
+              max="2.0"
+              step="0.05"
+              value="1.0"
+              class="range-slider range-slider-sm"
+            />
+          </div>
+        </div>
+
+        <div class="wizard-footer-actions">
+          <button id="step3BackBtn" type="button" class="btn-secondary">&larr; Back to Inspect</button>
+          <button id="step3AnalyzeBtn" type="button" class="btn-primary">
+            <span>Analyze &amp; View Results &rarr;</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 4: RESULTS -->
+      <section id="step-4" class="wizard-results-stack hidden" aria-label="Step 4: Analysis results and shelf-life estimate">
+        <!-- Inspection Frame Card -->
+        <section class="card frame-card">
+          <div class="frame-header">
+            <div class="card-header-title">
+              <svg class="accent-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <span class="micro-label">STEP 4 · INSPECTION FRAME &amp; SPOILAGE OVERLAY</span>
+            </div>
+
+            <div class="frame-actions">
+              <div class="view-toggle" role="group" aria-label="Image overlay mode">
+                <button type="button" class="view-pill active" data-view="overlay">Overlay</button>
+                <button type="button" class="view-pill" data-view="original">Original</button>
+                <button type="button" class="view-pill" data-view="heatmap">Rot Mask</button>
+              </div>
+              <button id="roiToggleBtn" type="button" class="btn-secondary btn-sm" title="Toggle OpenCV Contour ROI box">
+                ROI Box
+              </button>
+              <button id="analyzeBtn" type="button" class="btn-primary btn-sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                <span>Re-Analyze</span>
+              </button>
+              <button id="exportBtn" type="button" class="btn-secondary btn-sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Report</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="inspection-stage">
+            <div id="previewContainer" class="preview-container">
+              <div class="img-stage-wrap">
+                <img id="inspectionImg" alt="Inspected vegetable result" class="inspection-img" />
+                <div id="roiOverlay" class="roi-overlay hidden">
+                  <span class="roi-label">OpenCV Contour ROI</span>
+                </div>
+              </div>
+              <div id="floatingVerdictPill" class="floating-verdict-pill">
+                <span class="floating-dot"></span>
+                <span id="floatingSourceText">Produce</span>
+                <span id="floatingStatusBadge" class="floating-badge">FRESH</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Dark Summary Banner -->
+        <section class="summary-banner" aria-label="Inspection summary">
+          <div class="summary-left">
+            <div class="summary-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                <line x1="7" y1="7" x2="7.01" y2="7"></line>
+              </svg>
+            </div>
+            <div>
+              <div id="summaryOverline" class="summary-overline">INSPECTED SAMPLE</div>
+              <div class="summary-title-row">
+                <span id="summarySourceName" class="summary-name">Sample</span>
+                <span id="summaryGradePill" class="grade-pill">Grade A</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="summaryStatusCard" class="summary-status-card status-fresh">
+            <div class="summary-status-top">
+              <span class="summary-status-dot"></span>
+              <span id="summaryStatusLabel">FRESH</span>
+            </div>
+            <div id="summaryScoreSub" class="summary-score-sub">88.0% Freshness Score</div>
+          </div>
+        </section>
+
+        <!-- Estimated Freshness Duration Card -->
+        <section id="durationCard" class="duration-card" aria-label="Estimated freshness duration">
+          <div class="duration-main">
+            <div class="duration-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+            </div>
+            <div>
+              <div class="duration-overline">ESTIMATED FRESHNESS DURATION</div>
+              <div id="durationHeadline" class="duration-headline">5–7 days</div>
+              <p id="durationStorageTip" class="duration-tip"></p>
+            </div>
+          </div>
+
+          <div class="duration-pills">
+            <div class="duration-pill">
+              <span class="duration-pill-label">Refrigerated (2–5&deg;C)</span>
+              <span id="durationFridge" class="duration-pill-value">5–7 days</span>
+            </div>
+            <div class="duration-pill">
+              <span class="duration-pill-label">Room Temp</span>
+              <span id="durationRoom" class="duration-pill-value">2–3 days</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Threshold Verdict Banner -->
+        <section id="thresholdBanner" class="threshold-banner pass" aria-live="polite">
+          <div class="threshold-left">
+            <div id="thresholdIcon" class="threshold-icon" aria-hidden="true"></div>
+            <div>
+              <h3 id="thresholdTitle" class="threshold-title">Meets Commercial Target Requirement</h3>
+              <p id="thresholdSubtitle" class="threshold-subtitle"></p>
+            </div>
+          </div>
+          <span id="verdictPill" class="verdict-pill pass">PASS</span>
+        </section>
+
+        <!-- Contextual Diagnostic & Quick Resolution Card -->
+        <section id="diagnosticCard" class="diagnostic-card">
+          <div class="diagnostic-body">
+            <div class="diagnostic-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </div>
+            <div>
+              <h4 id="diagnosticHeading" class="diagnostic-heading">Analysis Breakdown</h4>
+              <p id="diagnosticText" class="diagnostic-text"></p>
+            </div>
+          </div>
+
+          <div id="resolutionBar" class="resolution-bar hidden">
+            <span class="resolution-label">Recommended Resolution:</span>
+            <button id="switchProcessingBtn" type="button" class="btn-amber btn-sm hidden">
+              Switch Target to &ldquo;Processing&rdquo; (60%)
+            </button>
+            <button id="matchThresholdBtn" type="button" class="btn-outline-amber btn-sm">
+              <span>Set Threshold to <span id="matchThresholdScore">70</span>%</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Quantitative Surface Metrics -->
+        <section class="metrics-section" aria-label="Quantitative surface metrics">
+          <div class="metrics-heading-row">
+            <svg class="accent-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+            <span class="micro-label">QUANTITATIVE SURFACE METRICS</span>
+          </div>
+
+          <div class="metrics-grid">
+            <article class="metric-card">
+              <span class="metric-label">FRESHNESS SCORE</span>
+              <span id="metricFreshness" class="metric-value">--</span>
+              <span id="metricFreshnessNote" class="metric-note">Composite score</span>
+            </article>
+
+            <article class="metric-card">
+              <span class="metric-label">DETECTED SPOILAGE</span>
+              <span id="metricSpoilage" class="metric-value">--</span>
+              <span id="metricSpoilageNote" class="metric-note">HSV &amp; necrotic mask</span>
+            </article>
+
+            <article class="metric-card">
+              <span class="metric-label">TEXTURE SMOOTHNESS</span>
+              <span id="metricSmoothness" class="metric-value">--</span>
+              <span class="metric-note">GLCM homogeneity</span>
+            </article>
+
+            <article class="metric-card">
+              <span id="metricAiLabel" class="metric-label">FRESH DURATION</span>
+              <span id="metricAiValue" class="metric-value">--</span>
+              <span id="metricAiNote" class="metric-note">Estimated shelf life</span>
+            </article>
+          </div>
+        </section>
+
+        <!-- Step 4 Footer -->
+        <div class="wizard-footer-actions card-footer-standalone">
+          <button id="step4CriteriaBtn" type="button" class="btn-secondary">&larr; Adjust Criteria</button>
+          <button id="step4NewScanBtn" type="button" class="btn-primary">Scan Another Vegetable</button>
+        </div>
+      </section>
+
+      <!-- Global Loading Overlay -->
+      <div id="loadingOverlay" class="loading-overlay hidden" aria-live="polite">
+        <div class="spinner"></div>
+        <p class="loading-text">Analyzing surface color, necrotic spots &amp; shelf life...</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
